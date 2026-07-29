@@ -1,0 +1,641 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* ==========================================================================
+   ENCLAVE — DESIGN TOKENS
+
+   Dark is the primary theme; light is a genuine second theme, not an
+   inversion. Everything is authored in OKLCH so that a hue rotation (which is
+   exactly what the industry switch does) never changes perceived lightness —
+   teal, violet and amber all land at the same luminance, so the glow, the
+   border and the chart all stay equally legible when the accent swaps.
+   ========================================================================== */
+
+:root {
+  /* --- Surfaces: deep space, cooled toward blue ------------------------- */
+  --background: oklch(0.145 0.014 274);
+  --background-deep: oklch(0.11 0.014 274);
+  --surface: oklch(0.185 0.016 274);
+  --surface-2: oklch(0.215 0.017 274);
+  --elevated: oklch(0.245 0.018 274);
+
+  /* --- Ink -------------------------------------------------------------- */
+  --foreground: oklch(0.975 0.004 274);
+  --muted-foreground: oklch(0.7 0.016 274);
+  --subtle-foreground: oklch(0.56 0.018 274);
+
+  /* --- Lines ------------------------------------------------------------ */
+  --border: oklch(1 0 0 / 0.08);
+  --border-strong: oklch(1 0 0 / 0.16);
+  --ring: oklch(0.76 0.15 268);
+
+  /* --- Brand accent: electric indigo ------------------------------------ */
+  --accent: oklch(0.68 0.19 274);
+  --accent-bright: oklch(0.78 0.17 272);
+  --accent-foreground: oklch(0.99 0 0);
+
+  /* --- Spectral stops: atmospheric gradients only, never solid fills ----- */
+  --spectral-1: oklch(0.78 0.15 210); /* cyan   */
+  --spectral-2: oklch(0.7 0.2 285); /* violet */
+  --spectral-3: oklch(0.74 0.19 340); /* rose   */
+
+  /* --- Industry accent -------------------------------------------------
+     Every glow, rule, chart series and pill in the case-study experience
+     reads these two variables and nothing else. Switching industries is a
+     single style write on one element; the whole subtree recolours through
+     CSS transitions rather than through React re-renders.
+     -------------------------------------------------------------------- */
+  --ind: oklch(0.75 0.16 175);
+  --ind-2: oklch(0.78 0.14 205);
+  --ind-ink: oklch(0.16 0.03 175);
+
+  /* --- Glass ------------------------------------------------------------ */
+  --glass: oklch(0.22 0.016 274 / 0.5);
+  --glass-strong: oklch(0.24 0.018 274 / 0.72);
+  --glass-border: oklch(1 0 0 / 0.1);
+  --glass-blur: 22px;
+
+  /* --- Geometry --------------------------------------------------------- */
+  --radius: 1rem;
+
+  /* --- Elevation: low spread, high softness, no visible edge ------------ */
+  --shadow-sm: 0 2px 10px -3px oklch(0 0 0 / 0.5);
+  --shadow-md: 0 18px 44px -18px oklch(0 0 0 / 0.7);
+  --shadow-lg: 0 44px 96px -32px oklch(0 0 0 / 0.85);
+  --shadow-glow: 0 0 0 1px oklch(1 0 0 / 0.06), 0 24px 70px -30px var(--ind);
+}
+
+.light {
+  --background: oklch(0.985 0.004 274);
+  --background-deep: oklch(0.955 0.006 274);
+  --surface: oklch(1 0 0);
+  --surface-2: oklch(0.975 0.005 274);
+  --elevated: oklch(1 0 0);
+
+  --foreground: oklch(0.19 0.02 274);
+  --muted-foreground: oklch(0.48 0.02 274);
+  --subtle-foreground: oklch(0.6 0.02 274);
+
+  --border: oklch(0.19 0.02 274 / 0.1);
+  --border-strong: oklch(0.19 0.02 274 / 0.2);
+  --ring: oklch(0.55 0.19 274);
+
+  --accent: oklch(0.55 0.22 274);
+  --accent-bright: oklch(0.6 0.21 274);
+  --accent-foreground: oklch(1 0 0);
+
+  --spectral-1: oklch(0.62 0.16 210);
+  --spectral-2: oklch(0.55 0.22 285);
+  --spectral-3: oklch(0.6 0.2 340);
+
+  --ind: oklch(0.58 0.14 175);
+  --ind-2: oklch(0.58 0.14 205);
+  --ind-ink: oklch(0.99 0 0);
+
+  --glass: oklch(1 0 0 / 0.7);
+  --glass-strong: oklch(1 0 0 / 0.86);
+  --glass-border: oklch(0.19 0.02 274 / 0.08);
+
+  --shadow-sm: 0 2px 10px -3px oklch(0.19 0.02 274 / 0.1);
+  --shadow-md: 0 18px 44px -18px oklch(0.19 0.02 274 / 0.18);
+  --shadow-lg: 0 44px 96px -32px oklch(0.19 0.02 274 / 0.24);
+  --shadow-glow:
+    0 0 0 1px oklch(0.19 0.02 274 / 0.06), 0 24px 70px -34px var(--ind);
+}
+
+/* ==========================================================================
+   CHART STEPS
+
+   Charts do not reuse `--ind`. The brand accent is tuned to glow on a dark
+   surface (OKLCH L ≈ 0.75), which is above the L 0.48–0.67 band a data mark
+   needs to sit in against that same surface — as a large filled bar it blooms
+   and steals the page. So each industry hue gets its own charting step, and
+   the light theme gets a third, because a mark that works on near-black is
+   not the same mark that works on near-white.
+
+   These pairs were checked with a CVD validator rather than by eye. Against
+   the baseline series, worst-case adjacent separation is ΔE 12.4 (protan)
+   and ΔE 15.9+ for normal vision in both themes, and every step clears 3:1
+   contrast against its own surface.
+
+   The baseline ("before") series is deliberately achromatic. It is a
+   reference, not an identity — colouring it would imply the two series are
+   peers, when the whole point of the chart is that one of them is the past.
+   Identity is never carried by colour alone here: the legend and the direct
+   value labels both name the series.
+   ========================================================================== */
+
+:root {
+  --chart-baseline: oklch(0.52 0.02 274);
+  --ind-chart: oklch(0.64 0.14 172);
+}
+[data-industry="healthcare"] {
+  --ind-chart: oklch(0.64 0.14 172);
+}
+[data-industry="legal"] {
+  --ind-chart: oklch(0.62 0.17 288);
+}
+[data-industry="finance"] {
+  --ind-chart: oklch(0.66 0.14 72);
+}
+
+.light {
+  --chart-baseline: oklch(0.63 0.02 274);
+}
+.light [data-industry="healthcare"] {
+  --ind-chart: oklch(0.48 0.12 172);
+}
+.light [data-industry="legal"] {
+  --ind-chart: oklch(0.49 0.19 288);
+}
+.light [data-industry="finance"] {
+  --ind-chart: oklch(0.53 0.13 72);
+}
+
+/* ==========================================================================
+   TAILWIND THEME BRIDGE
+   ========================================================================== */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-deep: var(--background-deep);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-elevated: var(--elevated);
+
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+
+  --color-accent: var(--accent);
+  --color-accent-bright: var(--accent-bright);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-spectral-1: var(--spectral-1);
+  --color-spectral-2: var(--spectral-2);
+  --color-spectral-3: var(--spectral-3);
+
+  --color-ind: var(--ind);
+  --color-ind-2: var(--ind-2);
+  --color-ind-ink: var(--ind-ink);
+  --color-ind-chart: var(--ind-chart);
+  --color-chart-baseline: var(--chart-baseline);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: 1.5rem;
+  --radius-2xl: 2rem;
+  --radius-3xl: 2.75rem;
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-glow: var(--shadow-glow);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+
+  --animate-marquee: marquee var(--marquee-duration, 46s) linear infinite;
+  --animate-shimmer: shimmer 2.4s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-breathe: breathe 5.2s ease-in-out infinite;
+  --animate-orbit: orbit 22s linear infinite;
+  --animate-orbit-slow: orbit 38s linear infinite reverse;
+  --animate-gradient: gradient-pan 9s ease infinite;
+  --animate-scanline: scanline 5s linear infinite;
+  --animate-ping-ring: ping-ring 2.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* ==========================================================================
+   KEYFRAMES
+   ========================================================================== */
+
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+/* The avatar's idle state. Scale alone reads mechanical; pairing it with an
+   opacity swell on the halo is what makes it read as breath. */
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.045);
+    opacity: 1;
+  }
+}
+
+@keyframes orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gradient-pan {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes scanline {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(400%);
+  }
+}
+
+@keyframes ping-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
+}
+
+/* ==========================================================================
+   BASE
+   ========================================================================== */
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: auto;
+  }
+
+  /* Lenis owns the scroll position; native smooth-scroll would fight it. */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-stopped {
+    overflow: hidden;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--accent) 40%, transparent);
+    color: var(--foreground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* A dark page with a default light scrollbar is the single most common
+     tell of a theme that was bolted on afterwards. */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--background-deep);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--foreground) 14%, transparent);
+    border-radius: 999px;
+    border: 3px solid var(--background-deep);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklch, var(--foreground) 26%, transparent);
+  }
+}
+
+/* ==========================================================================
+   TYPE SCALE
+   ========================================================================== */
+
+@layer components {
+  .text-display {
+    @apply font-sans font-medium tracking-[-0.045em];
+    line-height: 0.96;
+    text-wrap: balance;
+  }
+
+  .text-eyebrow {
+    @apply font-mono text-[0.6875rem] font-medium tracking-[0.22em] uppercase;
+  }
+
+  .text-lede {
+    @apply text-muted-foreground text-lg leading-[1.65] text-balance sm:text-xl;
+  }
+
+  /* Numerals in tables, metrics and counters must not jitter as they tick. */
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  /* ------------------------------------------------------------------
+     The two classes below live in `components`, not `utilities`, purely
+     because they set `position`. In the utilities layer, source order
+     decides ties — so `.glass-sheen { position: relative }` silently beat
+     `.absolute` on any element carrying both, which is a very quiet way to
+     collapse a positioned element to zero height. Declared here, they
+     supply `relative` as a default that any real positioning utility
+     overrides.
+     ------------------------------------------------------------------ */
+
+  /* A single hairline of light along the top edge. This is the detail that
+     separates "glass" from "translucent rectangle" — real glass catches the
+     light source above it before anything else does. */
+  .glass-sheen {
+    position: relative;
+  }
+  .glass-sheen::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      to bottom,
+      oklch(1 0 0 / 0.22),
+      oklch(1 0 0 / 0.02) 30%,
+      transparent 60%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+
+  /* Animated conic border used on hover for the industry cards. Painted into
+     a padding box and masked out, so the element keeps a transparent centre. */
+  .conic-border {
+    position: relative;
+  }
+  .conic-border::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(
+      from var(--angle, 0deg),
+      transparent 0%,
+      var(--ind) 12%,
+      transparent 26%,
+      transparent 100%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.45s var(--ease-out-expo);
+    pointer-events: none;
+  }
+  .conic-border:hover::after,
+  .conic-border[data-active="true"]::after {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   UTILITIES
+   ========================================================================== */
+
+@layer utilities {
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(170%);
+    border: 1px solid var(--glass-border);
+  }
+
+  .glass-strong {
+    background: var(--glass-strong);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid var(--glass-border);
+  }
+
+  .spectral-text {
+    background: linear-gradient(
+      100deg,
+      var(--spectral-1),
+      var(--spectral-2) 42%,
+      var(--spectral-3) 72%,
+      var(--spectral-1)
+    );
+    background-size: 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: var(--animate-gradient);
+  }
+
+  .ind-text {
+    background: linear-gradient(100deg, var(--ind), var(--ind-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Atmospheric bloom. Always behind content, never a fill. */
+  .bloom {
+    background: radial-gradient(
+      50% 50% at 50% 50%,
+      color-mix(in oklch, var(--spectral-2) 34%, transparent),
+      transparent 70%
+    );
+    filter: blur(70px);
+  }
+
+  .bloom-ind {
+    background: radial-gradient(
+      50% 50% at 50% 50%,
+      color-mix(in oklch, var(--ind) 34%, transparent),
+      transparent 70%
+    );
+    filter: blur(70px);
+  }
+
+  /* Film grain over the whole page. Kills the banding that big soft
+     gradients produce on 8-bit panels and reads as depth rather than noise. */
+  .grain::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .hairline-grid {
+    background-image:
+      linear-gradient(to right, var(--border) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    background-size: 72px 72px;
+    mask-image: radial-gradient(80% 60% at 50% 30%, #000, transparent 75%);
+  }
+
+  /* Clip container for line-mask reveals. The negative margin lets
+     descenders through without the mask cropping them. */
+  .reveal-mask {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .shimmer {
+    background-image: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in oklch, var(--foreground) 10%, transparent) 50%,
+      transparent 80%
+    );
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+
+  /* Masks a marquee / overflow rail into the page instead of cutting it. */
+  .fade-x {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 8%,
+      #000 92%,
+      transparent
+    );
+  }
+
+  .perspective {
+    perspective: 1400px;
+  }
+
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+}
+
+/* ==========================================================================
+   REGISTERED CUSTOM PROPERTIES
+
+   An unregistered custom property is, to CSS, an opaque string — it can only
+   flip between values, never interpolate. Registering these with a type is
+   what lets the industry switch *cross-fade* the accent through OKLCH instead
+   of hard-cutting from teal to violet, and what lets the card's conic border
+   sweep instead of jumping.
+
+   `inherits: true` on the accents is load-bearing: they are declared once on
+   the provider element and read by every descendant.
+   ========================================================================== */
+
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@property --ind {
+  syntax: "<color>";
+  initial-value: oklch(0.75 0.16 175);
+  inherits: true;
+}
+
+@property --ind-2 {
+  syntax: "<color>";
+  initial-value: oklch(0.78 0.14 205);
+  inherits: true;
+}
+
+@property --ind-chart {
+  syntax: "<color>";
+  initial-value: oklch(0.64 0.14 172);
+  inherits: true;
+}
+
+/* ==========================================================================
+   MOTION SAFETY
+   The global kill-switch. GSAP, Framer, Lenis and the R3F canvas each read
+   the same media query in JS, so all five layers stop together.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
